@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ramazon taqvimi Andijon</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Amiri', serif;
+      background: linear-gradient(to bottom, #f9f4ef, #c4dfe6);
+      color: #2c3e50;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+    }
+    #app {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 15px;
+      max-width: 420px;
+      width: 100%;
+      padding: 25px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+    h1 {
+      color: #1f3b5d;
+      margin-bottom: 5px;
+      font-size: 2rem;
+    }
+    h2 {
+      margin: 0 0 15px;
+      color: #176e40;
+      font-weight: normal;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+    #localDate, #localTime {
+      font-weight: 700;
+      font-size: 1.2rem;
+      margin: 6px 0;
+    }
+    .countdown {
+      margin: 20px 0;
+      font-size: 1.2rem;
+      color: #d35400;
+      font-weight: 700;
+      min-height: 1.4em;
+    }
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 1rem;
+      user-select: none;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: center;
+      padding: 6px 8px;
+    }
+    th {
+      background: #176e40;
+      color: #fff;
+      border-radius: 6px 6px 0 0;
+    }
+    tbody tr:nth-child(odd) {
+      background: #f3f8f9;
+    }
+    tbody tr:nth-child(even) {
+      background: #e9f1f3;
+    }
+    tbody td:first-child {
+      text-align: left;
+      padding-left: 12px;
+      color: #1a3e29;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    tbody td:nth-child(2), tbody td:nth-child(3) {
+      font-weight: 700;
+      color: #1f3b5d;
+      white-space: nowrap;
+    }
+    footer {
+      margin-top: 15px;
+      font-size: 0.8rem;
+      color: #888;
+    }
+    .loading {
+      font-size: 1rem;
+      color: #888;
+      margin: 20px 0;
+      font-style: italic;
+    }
+    @media (max-width: 480px) {
+      #app {
+        max-width: 100%;
+        padding: 15px;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      #localDate, #localTime {
+        font-size: 1rem;
+      }
+      .countdown {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>Ramazon taqvimi 2026 Andijon</h1>
+      <div id="localDate">--</div>
+      <div id="localTime">--</div>
+    </header>
+
+    <div class="loading" id="loading">Yuklanmoqda...</div>
+    <div class="countdown" id="countdown"></div>
+
+    <table class="schedule-table" aria-label="Ramazon jadvali">
+      <thead>
+        <tr>
+          <th>Kun</th>
+          <th>Saharlik</th>
+          <th>Iftorlik</th>
+        </tr>
+      </thead>
+      <tbody id="scheduleBody"></tbody>
+    </table>
+
+    <footer>© Ramazon taqvimi 2026</footer>
+  </div>
+
+  <script>
+    // Uzbek month names
+    const uzMonths = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
+
+    // JSON schedule with full datetime for calculation and display-only HH:MM
+    const schedule = [
+      { d: "19-fevral", sukhoor: "2026-02-19T05:42:00", iftar: "2026-02-19T17:54:00", displaySukhoor: "05:42", displayIftar: "17:54" },
+      { d: "20-fevral", sukhoor: "2026-02-20T05:40:00", iftar: "2026-02-20T17:55:00", displaySukhoor: "05:40", displayIftar: "17:55" },
+      { d: "21-fevral", sukhoor: "2026-02-21T05:39:00", iftar: "2026-02-21T17:56:00", displaySukhoor: "05:39", displayIftar: "17:56" },
+      { d: "22-fevral", sukhoor: "2026-02-22T05:38:00", iftar: "2026-02-22T17:57:00", displaySukhoor: "05:38", displayIftar: "17:57" },
+      { d: "23-fevral", sukhoor: "2026-02-23T05:36:00", iftar: "2026-02-23T17:58:00", displaySukhoor: "05:36", displayIftar: "17:58" },
+      { d: "24-fevral", sukhoor: "2026-02-24T05:35:00", iftar: "2026-02-24T18:00:00", displaySukhoor: "05:35", displayIftar: "18:00" },
+      { d: "25-fevral", sukhoor: "2026-02-25T05:34:00", iftar: "2026-02-25T18:01:00", displaySukhoor: "05:34", displayIftar: "18:01" },
+      { d: "26-fevral", sukhoor: "2026-02-26T05:32:00", iftar: "2026-02-26T18:02:00", displaySukhoor: "05:32", displayIftar: "18:02" },
+      { d: "27-fevral", sukhoor: "2026-02-27T05:31:00", iftar: "2026-02-27T18:03:00", displaySukhoor: "05:31", displayIftar: "18:03" },
+      { d: "28-fevral", sukhoor: "2026-02-28T05:29:00", iftar: "2026-02-28T18:04:00", displaySukhoor: "05:29", displayIftar: "18:04" },
+      { d: "01-mart", sukhoor: "2026-03-01T05:28:00", iftar: "2026-03-01T18:05:00", displaySukhoor: "05:28", displayIftar: "18:05" },
+  {d:"02-mart", sukhoor:"2026-03-02T05:26:00", iftar:"2026-03-02T18:06:00", displaySukhoor:"05:26", displayIftar:"18:06"},
+  {d:"03-mart", sukhoor:"2026-03-03T05:25:00", iftar:"2026-03-03T18:08:00", displaySukhoor:"05:25", displayIftar:"18:08"},
+  {d:"04-mart", sukhoor:"2026-03-04T05:23:00", iftar:"2026-03-04T18:09:00", displaySukhoor:"05:23", displayIftar:"18:09"},
+  {d:"05-mart", sukhoor:"2026-03-05T05:22:00", iftar:"2026-03-05T18:10:00", displaySukhoor:"05:22", displayIftar:"18:10"},
+  {d:"06-mart", sukhoor:"2026-03-06T05:20:00", iftar:"2026-03-06T18:11:00", displaySukhoor:"05:20", displayIftar:"18:11"},
+  {d:"07-mart", sukhoor:"2026-03-07T05:18:00", iftar:"2026-03-07T18:12:00", displaySukhoor:"05:18", displayIftar:"18:12"},
+  {d:"08-mart", sukhoor:"2026-03-08T05:17:00", iftar:"2026-03-08T18:13:00", displaySukhoor:"05:17", displayIftar:"18:13"},
+  {d:"09-mart", sukhoor:"2026-03-09T05:15:00", iftar:"2026-03-09T18:14:00", displaySukhoor:"05:15", displayIftar:"18:14"},
+  {d:"10-mart", sukhoor:"2026-03-10T05:14:00", iftar:"2026-03-10T18:15:00", displaySukhoor:"05:14", displayIftar:"18:15"},
+  {d:"11-mart", sukhoor:"2026-03-11T05:12:00", iftar:"2026-03-11T18:17:00", displaySukhoor:"05:12", displayIftar:"18:17"},
+  {d:"12-mart", sukhoor:"2026-03-12T05:10:00", iftar:"2026-03-12T18:18:00", displaySukhoor:"05:10", displayIftar:"18:18"},
+  {d:"13-mart", sukhoor:"2026-03-13T05:09:00", iftar:"2026-03-13T18:19:00", displaySukhoor:"05:09", displayIftar:"18:19"},
+  {d:"14-mart", sukhoor:"2026-03-14T05:07:00", iftar:"2026-03-14T18:20:00", displaySukhoor:"05:07", displayIftar:"18:20"},
+  {d:"15-mart", sukhoor:"2026-03-15T05:05:00", iftar:"2026-03-15T18:21:00", displaySukhoor:"05:05", displayIftar:"18:21"},
+  {d:"16-mart", sukhoor:"2026-03-16T05:04:00", iftar:"2026-03-16T18:22:00", displaySukhoor:"05:04", displayIftar:"18:22"},
+  {d:"17-mart", sukhoor:"2026-03-17T05:02:00", iftar:"2026-03-17T18:23:00", displaySukhoor:"05:02", displayIftar:"18:23"},
+  {d:"18-mart", sukhoor:"2026-03-18T05:00:00", iftar:"2026-03-18T18:24:00", displaySukhoor:"05:00", displayIftar:"18:24"},
+  {d:"19-mart", sukhoor:"2026-03-19T04:58:00", iftar:"2026-03-19T18:25:00", displaySukhoor:"04:58", displayIftar:"18:25"},
+  {d:"20-mart", sukhoor:"2026-03-20T04:57:00", iftar:"2026-03-20T18:26:00", displaySukhoor:"04:57", displayIftar:"18:26"}
+      // Add the remaining days...
+    ];
+
+    // Update schedule and time
+    document.addEventListener("DOMContentLoaded", () => {
+      const loading = document.getElementById("loading");
+      const countdown = document.getElementById("countdown");
+      const tbody = document.getElementById("scheduleBody");
+      const localDate = document.getElementById("localDate");
+      const localTime = document.getElementById("localTime");
+
+      // Render table
+      schedule.forEach(({ d, displaySukhoor, displayIftar }) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${d}</td><td>${displaySukhoor}</td><td>${displayIftar}</td>`;
+        tbody.appendChild(tr);
+      });
+
+      loading.style.display = "none"; // Hide loading after rendering
+
+      function update() {
+        const now = new Date();
+        const monthName = uzMonths[now.getMonth()]; // Get current month name
+        localDate.textContent = `Bugun: ${now.getDate()}-${monthName}-${now.getFullYear()}`;
+        localTime.textContent = `Mahalliy vaqt: ${now.toLocaleTimeString()}`;
+
+        let nextEvent = null;
+        for (const entry of schedule) {
+          const suk = new Date(entry.sukhoor);
+          const ift = new Date(entry.iftar);
+          if (now < suk) {
+            nextEvent = { name: "Saharlik", time: suk };
+            break;
+          }
+          if (now < ift) {
+            nextEvent = { name: "Iftorlik", time: ift };
+            break;
+          }
+        }
+
+        if (!nextEvent) {
+          countdown.textContent = "Ramazon jadvali tugadi";
+          return;
+        }
+
+        const diff = nextEvent.time - now;
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        countdown.textContent = `Keyingi ${nextEvent.name} ${h} soat ${m} daqiqa ${s} soniya`;
+      }
+
+      update();
+      setInterval(update, 1000); // Update every second
+    });
+  </script>
+</body>
+</html>
